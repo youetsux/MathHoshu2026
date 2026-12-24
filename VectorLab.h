@@ -14,6 +14,7 @@ private:
     float angle_;
     float displayLength_;
     bool autoTurn_;
+    int workMode_;
 
     Vec2 Forward();
     Vec2 ToTarget();
