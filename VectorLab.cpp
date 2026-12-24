@@ -144,7 +144,7 @@ void VectorLab::Draw()
         const float ox = 210.0f;
         for (int i = 0; i < 4; ++i)
         {
-            float y = 160.0f + i * 145.0f;
+            float y = 205.0f + i * 140.0f;
             DrawLine(65, (int)y, 600, (int)y, axis);
             DrawLine((int)ox, (int)(y - 90), (int)ox, (int)(y + 90), axis);
             Vec2 result;
@@ -177,7 +177,7 @@ void VectorLab::Draw()
             VectorArrow(ox, y, result, scale, yellow);
             DrawFormatString(650, (int)y - 20, white, L"RESULT (%.1f, %.1f)", result.x, result.y);
         }
-        DrawString(650, 105, cyan == 0 ? L"" : L"BLUE: a   GREEN: b", cyan);
+        DrawString(650, 105, L"BLUE: a   GREEN: b", cyan);
         DrawString(650, 128, L"YELLOW: calculated result", yellow);
         DrawString(650, 680, L"Implement one operator, then run again.", white);
         return;
