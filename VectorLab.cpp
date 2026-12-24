@@ -138,8 +138,8 @@ void VectorLab::Draw()
     {
         // Each row calls only the operator being tested.
         // The blue/green reference arrows are drawn without Vec2 operations.
-        const Vec2 a(3.0f, -2.0f);
-        const Vec2 b(2.0f, 1.0f);
+        Vec2 a(3.0f, -2.0f);
+        Vec2 b(2.0f, 1.0f);
         const float scale = 32.0f;
         const float ox = 210.0f;
         for (int i = 0; i < 4; ++i)
