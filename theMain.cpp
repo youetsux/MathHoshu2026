@@ -4,10 +4,11 @@
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
     ChangeWindowMode(TRUE);
-    SetGraphMode(1024, 768, 32);
-    SetMainWindowText(L"Vector Lab - Hoshu 2026");
+    SetGraphMode(1280, 900, 32);
+    SetMainWindowText(L"Vec2 補習課題 2026");
     if (DxLib_Init() == -1) return -1;
     SetDrawScreen(DX_SCREEN_BACK);
+    SetFontSize(18);
 
     VectorLab lab;
     while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0)
