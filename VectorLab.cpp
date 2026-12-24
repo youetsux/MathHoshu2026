@@ -1,101 +1,107 @@
-#include "VectorLab.h"
+﻿#include "VectorLab.h"
 #include "Input.h"
 #include <DxLib.h>
 #include <cmath>
 
 namespace
 {
-    const int WIDTH = 1024;
-    const int HEIGHT = 768;
     const float PI = 3.14159265358979323846f;
-    const float MOVE_STEP = 3.0f;
     const float TURN_STEP = PI / 180.0f;
     const float HALF_FOV = PI / 6.0f;
     const float EPS = 0.0001f;
+    const float MOVE_STEP = 3.0f;
 
-    // Draw without depending on any student TODO in Vec2.
-    void SimpleArrow(float x1, float y1, float x2, float y2, unsigned int color)
+    // Drawing helpers intentionally avoid every Vec2 TODO.
+    // A worksheet can be checked without implementing later functions.
+    void Panel(int left, int top, int right, int bottom, const wchar_t* title)
     {
-        DrawLine((int)x1, (int)y1, (int)x2, (int)y2, color, 3);
+        unsigned int bg = GetColor(29, 38, 53);
+        unsigned int border = GetColor(69, 84, 106);
+        unsigned int white = GetColor(244, 247, 253);
+        DrawBox(left, top, right, bottom, bg, TRUE);
+        DrawBox(left, top, right, bottom, border, FALSE);
+        DrawString(left + 16, top + 12, title, white);
+        DrawLine(left + 12, top + 43, right - 12, top + 43, border, 1);
+    }
+
+    void Arrow(float x1, float y1, float x2, float y2, unsigned int color, int width = 3)
+    {
+        DrawLine((int)x1, (int)y1, (int)x2, (int)y2, color, width);
         float dx = x2 - x1;
         float dy = y2 - y1;
-        float len = std::sqrt(dx * dx + dy * dy);
-        if (len < EPS) return;
-        dx /= len;
-        dy /= len;
-        float bx = x2 - dx * 12.0f;
-        float by = y2 - dy * 12.0f;
-        DrawLine((int)x2, (int)y2, (int)(bx - dy * 7.0f), (int)(by + dx * 7.0f), color, 3);
-        DrawLine((int)x2, (int)y2, (int)(bx + dy * 7.0f), (int)(by - dx * 7.0f), color, 3);
+        float length = std::sqrt(dx * dx + dy * dy);
+        if (length < EPS) return;
+        dx /= length;
+        dy /= length;
+        float bx = x2 - dx * 11.0f;
+        float by = y2 - dy * 11.0f;
+        DrawLine((int)x2, (int)y2, (int)(bx - dy * 6.0f), (int)(by + dx * 6.0f), color, width);
+        DrawLine((int)x2, (int)y2, (int)(bx + dy * 6.0f), (int)(by - dx * 6.0f), color, width);
     }
-    void VectorArrow(float ox, float oy, const Vec2& v, float scale, unsigned int color)
+
+    void VectorArrow(float x, float y, const Vec2& v, float scale, unsigned int color)
     {
-        SimpleArrow(ox, oy, ox + v.x * scale, oy + v.y * scale, color);
+        Arrow(x, y, x + v.x * scale, y + v.y * scale, color);
+    }
+
+    void SmallAxes(float x, float y, float size)
+    {
+        unsigned int axis = GetColor(74, 88, 109);
+        DrawLine((int)(x - size), (int)y, (int)(x + size), (int)y, axis, 1);
+        DrawLine((int)x, (int)(y - size), (int)x, (int)(y + size), axis, 1);
     }
 }
 
 VectorLab::VectorLab()
-    : origin_(WIDTH * 0.5f, HEIGHT * 0.5f),
-      target_(760.0f, 210.0f), angle_(-PI / 2.0f),
-      displayLength_(130.0f), autoTurn_(false), workMode_(1)
+    : origin_(930.0f, 688.0f),
+      target_(1000.0f, 558.0f),
+      angle_(-PI / 2.0f),
+      displayLength_(120.0f),
+      autoTurn_(false)
 {
-}
-
-Vec2 VectorLab::Forward()
-{
-    return Vec2::FromAngle(angle_);
-}
-
-Vec2 VectorLab::ToTarget()
-{
-    return (target_ - origin_).Normalized();
 }
 
 void VectorLab::Update()
 {
     Input::KeyStateUpdate();
-    if (Input::IsKeyDown(KEY_INPUT_1)) workMode_ = 1;
-    if (Input::IsKeyDown(KEY_INPUT_2)) workMode_ = 2;
-    if (Input::IsKeyDown(KEY_INPUT_3)) workMode_ = 3;
-    if (Input::IsKeyDown(KEY_INPUT_4)) workMode_ = 4;
 
-    if (Input::IsKeyDown(KEY_INPUT_R))
-    {
-        angle_ = -PI / 2.0f;
-        target_ = Vec2(760.0f, 210.0f);
-        displayLength_ = 130.0f;
-        autoTurn_ = false;
-    }
+    // The same keys control the examples in a single screen.
+    if (CheckHitKey(KEY_INPUT_LEFT)) angle_ -= TURN_STEP;
+    if (CheckHitKey(KEY_INPUT_RIGHT)) angle_ += TURN_STEP;
     if (CheckHitKey(KEY_INPUT_UP)) displayLength_ += 1.0f;
     if (CheckHitKey(KEY_INPUT_DOWN)) displayLength_ -= 1.0f;
-    if (displayLength_ < 20.0f) displayLength_ = 20.0f;
-    if (displayLength_ > 220.0f) displayLength_ = 220.0f;
-
-    if (workMode_ != 4)
-    {
-        if (CheckHitKey(KEY_INPUT_LEFT)) angle_ -= TURN_STEP;
-        if (CheckHitKey(KEY_INPUT_RIGHT)) angle_ += TURN_STEP;
-        return;
-    }
+    if (displayLength_ < 30.0f) displayLength_ = 30.0f;
+    if (displayLength_ > 170.0f) displayLength_ = 170.0f;
 
     if (CheckHitKey(KEY_INPUT_A)) target_.x -= MOVE_STEP;
     if (CheckHitKey(KEY_INPUT_D)) target_.x += MOVE_STEP;
     if (CheckHitKey(KEY_INPUT_W)) target_.y -= MOVE_STEP;
     if (CheckHitKey(KEY_INPUT_S)) target_.y += MOVE_STEP;
-    if (Input::IsKeyDown(KEY_INPUT_SPACE)) autoTurn_ = !autoTurn_;
 
-    if (!autoTurn_)
+    // Keep the target inside the lower-right panel.
+    if (target_.x < 680.0f) target_.x = 680.0f;
+    if (target_.x > 1230.0f) target_.x = 1230.0f;
+    if (target_.y < 565.0f) target_.y = 565.0f;
+    if (target_.y > 825.0f) target_.y = 825.0f;
+
+    if (Input::IsKeyDown(KEY_INPUT_SPACE)) autoTurn_ = !autoTurn_;
+    if (Input::IsKeyDown(KEY_INPUT_R))
     {
-        if (CheckHitKey(KEY_INPUT_LEFT)) angle_ -= TURN_STEP;
-        if (CheckHitKey(KEY_INPUT_RIGHT)) angle_ += TURN_STEP;
+        angle_ = -PI / 2.0f;
+        target_ = Vec2(1000.0f, 558.0f);
+        displayLength_ = 120.0f;
+        autoTurn_ = false;
     }
-    else
+
+    if (autoTurn_)
     {
-        Vec2 dir = ToTarget();
-        if (dir.Length() > 0.0f)
+        // Only the final exercise uses the previously implemented functions.
+        Vec2 toTarget = (target_ - origin_).Normalized();
+        Vec2 forward = Vec2::FromAngle(angle_);
+        if (toTarget.Length() > 0.0f)
         {
-            float dp = Forward().Dot(dir);
-            float cp = Forward().Cross(dir);
+            float dp = forward.Dot(toTarget);
+            float cp = forward.Cross(toTarget);
             if (dp < std::cos(TURN_STEP))
             {
                 if (cp > EPS) angle_ += TURN_STEP;
@@ -106,158 +112,121 @@ void VectorLab::Update()
     }
 }
 
-void VectorLab::DrawArrow(const Vec2& start, const Vec2& end, unsigned int color, int thickness)
-{
-    // Independent of Vec2::Normalized(), operator+/-/*, and Length().
-    DrawLine((int)start.x, (int)start.y, (int)end.x, (int)end.y, color, thickness);
-    float dx = end.x - start.x;
-    float dy = end.y - start.y;
-    float len = std::sqrt(dx * dx + dy * dy);
-    if (len < EPS) return;
-    dx /= len;
-    dy /= len;
-    float bx = end.x - dx * 12.0f;
-    float by = end.y - dy * 12.0f;
-    DrawLine((int)end.x, (int)end.y, (int)(bx - dy * 7.0f), (int)(by + dx * 7.0f), color, thickness);
-    DrawLine((int)end.x, (int)end.y, (int)(bx + dy * 7.0f), (int)(by - dx * 7.0f), color, thickness);
-}
-
 void VectorLab::Draw()
 {
-    unsigned int axis = GetColor(75, 75, 85);
-    unsigned int white = GetColor(240, 240, 240);
-    unsigned int yellow = GetColor(250, 215, 60);
+    unsigned int white = GetColor(244, 247, 253);
+    unsigned int muted = GetColor(170, 184, 205);
     unsigned int cyan = GetColor(60, 210, 255);
-    unsigned int green = GetColor(80, 240, 100);
-    unsigned int orange = GetColor(255, 120, 75);
+    unsigned int green = GetColor(91, 230, 156);
+    unsigned int yellow = GetColor(255, 212, 69);
+    unsigned int orange = GetColor(255, 145, 89);
 
-    DrawString(16, 16, L"VECTOR LAB / HOSHU 2026", white);
-    DrawString(16, 40, L"1:WORK1  2:WORK2  3:WORK3  4:WORK4  /  R:RESET  ESC:EXIT", white);
+    DrawBox(0, 0, 1280, 900, GetColor(17, 24, 36), TRUE);
+    DrawString(24, 16, L"2D VECTOR LAB  /  Vec2補習課題 2026", white);
+    DrawString(24, 47, L"青：基準    緑：比較    黄：Vec2の計算結果", muted);
+    DrawString(750, 47, L"←→：角度   ↑↓：長さ   WASD：目標   SPACE：追従   R：初期化", muted);
 
-    if (workMode_ == 1)
+    Panel(20, 85, 625, 474, L"WORK 1   ベクトルの四則演算  [TODO 01～04]");
+    Panel(640, 85, 1260, 474, L"WORK 2   長さ・正規化・方向角  [TODO 05,06,09,12]");
+    Panel(20, 490, 625, 866, L"WORK 3   内積・外積・なす角  [TODO 07,08,10]");
+    Panel(640, 490, 1260, 866, L"WORK 4   視野判定・自動旋回  [TODO 11]");
+
+    // WORK 1: Every row calls only its own operator.
+    Vec2 a(3.0f, -2.0f);
+    Vec2 b(2.0f, 1.0f);
+    const float rowY[4] = {176.0f, 262.0f, 348.0f, 433.0f};
+    const float rowX = 222.0f;
+    const float scale = 22.0f;
+    for (int i = 0; i < 4; ++i)
     {
-        // Each row calls only the operator being tested.
-        // The blue/green reference arrows are drawn without Vec2 operations.
-        Vec2 a(3.0f, -2.0f);
-        Vec2 b(2.0f, 1.0f);
-        const float scale = 32.0f;
-        const float ox = 210.0f;
-        for (int i = 0; i < 4; ++i)
+        Vec2 result;
+        float y = rowY[i];
+        SmallAxes(rowX, y, 58.0f);
+        if (i == 0)
         {
-            float y = 205.0f + i * 140.0f;
-            DrawLine(65, (int)y, 600, (int)y, axis);
-            DrawLine((int)ox, (int)(y - 90), (int)ox, (int)(y + 90), axis);
-            Vec2 result;
-            if (i == 0)
-            {
-                result = a + b;
-                DrawString(16, (int)y - 105, L"TODO 01: a + b  /  a=(3,-2), b=(2,1)", white);
-                VectorArrow(ox, y, a, scale, cyan);
-                VectorArrow(ox, y, b, scale, green);
-            }
-            else if (i == 1)
-            {
-                result = a - b;
-                DrawString(16, (int)y - 105, L"TODO 02: a - b  /  a=(3,-2), b=(2,1)", white);
-                VectorArrow(ox, y, a, scale, cyan);
-                VectorArrow(ox, y, b, scale, green);
-            }
-            else if (i == 2)
-            {
-                result = a * 2.0f;
-                DrawString(16, (int)y - 105, L"TODO 03: a * 2  /  a=(3,-2)", white);
-                VectorArrow(ox, y, a, scale, cyan);
-            }
-            else
-            {
-                result = a / 2.0f;
-                DrawString(16, (int)y - 105, L"TODO 04: a / 2  /  a=(3,-2)", white);
-                VectorArrow(ox, y, a, scale, cyan);
-            }
-            VectorArrow(ox, y, result, scale, yellow);
-            DrawFormatString(650, (int)y - 20, white, L"RESULT (%.1f, %.1f)", result.x, result.y);
+            result = a + b;
+            DrawString(38, (int)y - 34, L"01  a + b", white);
         }
-        DrawString(650, 105, L"BLUE: a   GREEN: b", cyan);
-        DrawString(650, 128, L"YELLOW: calculated result", yellow);
-        DrawString(650, 680, L"Implement one operator, then run again.", white);
-        return;
+        else if (i == 1)
+        {
+            result = a - b;
+            DrawString(38, (int)y - 34, L"02  a - b", white);
+        }
+        else if (i == 2)
+        {
+            result = a * 2.0f;
+            DrawString(38, (int)y - 34, L"03  a × 2", white);
+        }
+        else
+        {
+            result = a / 2.0f;
+            DrawString(38, (int)y - 34, L"04  a ÷ 2", white);
+        }
+        VectorArrow(rowX, y, a, scale, cyan);
+        if (i < 2) VectorArrow(rowX, y, b, scale, green);
+        VectorArrow(rowX, y, result, scale, yellow);
+        DrawFormatString(392, (int)y - 10, yellow, L"結果 (%.1f, %.1f)", result.x, result.y);
     }
 
-    if (workMode_ == 2)
-    {
-        Vec2 test(3.0f, 4.0f);
-        float len = test.Length();
-        Vec2 unit = test.Normalized();
-        float vectorAngle = test.Angle();
-        Vec2 forward = Vec2::FromAngle(angle_);
-        DrawString(16, 81, L"WORK 2: Length / Normalized / Angle / FromAngle", white);
-        DrawString(16, 107, L"LEFT RIGHT: change angle  /  UP DOWN: change arrow length", white);
+    // WORK 2: Four independent results.
+    Vec2 source(3.0f, 4.0f);
+    float sourceLength = source.Length();
+    Vec2 unit = source.Normalized();
+    float sourceAngle = source.Angle();
+    Vec2 fromAngle = Vec2::FromAngle(angle_);
 
-        DrawString(16, 160, L"TODO 05: Length of (3,4) should be 5", white);
-        DrawFormatString(16, 188, yellow, L"Length = %.4f", len);
+    DrawString(657, 150, L"05  Length(3,4)", white);
+    DrawFormatString(1004, 150, yellow, L"長さ = %.3f", sourceLength);
+    DrawString(657, 201, L"06  Normalized(3,4)", white);
+    SmallAxes(789.0f, 307.0f, 58.0f);
+    VectorArrow(789.0f, 307.0f, source, 17.0f, cyan);
+    SmallAxes(990.0f, 307.0f, 58.0f);
+    VectorArrow(990.0f, 307.0f, unit, 85.0f, yellow);
+    DrawFormatString(1057, 272, yellow, L"(%.2f, %.2f)", unit.x, unit.y);
+    DrawString(697, 359, L"09  Angle(3,4)", white);
+    DrawFormatString(1010, 359, yellow, L"%.1f度", sourceAngle * 180.0f / PI);
+    DrawString(697, 401, L"12  FromAngle(←→)", white);
+    SmallAxes(1105.0f, 420.0f, 46.0f);
+    VectorArrow(1105.0f, 420.0f, fromAngle, 42.0f, yellow);
+    DrawFormatString(697, 434, muted, L"指定角 %.0f度", angle_ * 180.0f / PI);
 
-        DrawString(16, 250, L"TODO 06: Normalized (3,4) should be (0.6,0.8)", white);
-        VectorArrow(250, 345, test, 22.0f, cyan);
-        VectorArrow(250, 345, unit, 110.0f, yellow);
-        DrawFormatString(420, 345, white, L"unit = (%.3f, %.3f)", unit.x, unit.y);
+    // WORK 3: Reference arrows are independent of Dot/Cross/AngleBetween.
+    Vec2 dotA(2.0f, 0.0f);
+    Vec2 dotB(1.5f * std::cos(angle_), 1.5f * std::sin(angle_));
+    SmallAxes(295.0f, 679.0f, 158.0f);
+    VectorArrow(295.0f, 679.0f, dotA, 78.0f, cyan);
+    VectorArrow(295.0f, 679.0f, dotB, 78.0f, green);
+    DrawString(44, 542, L"←→で緑のベクトルを回す", muted);
+    DrawFormatString(44, 787, yellow, L"07  Dot = %.3f", dotA.Dot(dotB));
+    DrawFormatString(261, 787, yellow, L"08  Cross = %.3f", dotA.Cross(dotB));
+    DrawFormatString(44, 826, yellow, L"10  なす角 = %.1f度", dotA.AngleBetween(dotB) * 180.0f / PI);
 
-        DrawString(16, 450, L"TODO 09: atan2(4,3) / TODO 12: FromAngle", white);
-        DrawFormatString(16, 480, white, L"Angle(3,4)=%.2f deg", vectorAngle * 180.0f / PI);
-        DrawLine(520, 610, 930, 610, axis);
-        DrawLine(725, 440, 725, 738, axis);
-        VectorArrow(725, 610, forward, displayLength_, yellow);
-        DrawFormatString(530, 520, white, L"Facing %.1f deg  length %.0f", angle_ * 180.0f / PI, displayLength_);
-        DrawFormatString(530, 546, white, L"FromAngle=(%.3f, %.3f)", forward.x, forward.y);
-        return;
-    }
+    // WORK 4: The final integrated demonstration; no mode switching.
+    SmallAxes(origin_.x, origin_.y, 146.0f);
+    Vec2 forward = Vec2::FromAngle(angle_);
+    Vec2 direction = (target_ - origin_).Normalized();
+    VectorArrow(origin_.x, origin_.y, forward, displayLength_, yellow);
+    Arrow(origin_.x, origin_.y, target_.x, target_.y, cyan, 2);
 
-    if (workMode_ == 3)
-    {
-        Vec2 a(3.0f, 0.0f);
-        Vec2 b(2.0f * std::cos(angle_), 2.0f * std::sin(angle_));
-        float dp = a.Dot(b);
-        float cp = a.Cross(b);
-        float between = a.AngleBetween(b);
-        DrawString(16, 81, L"WORK 3: Dot / Cross / AngleBetween", white);
-        DrawString(16, 107, L"LEFT RIGHT: rotate green reference vector", white);
-        DrawLine(90, 430, 900, 430, axis);
-        DrawLine(470, 180, 470, 685, axis);
-        VectorArrow(470, 430, a, 90.0f, cyan);
-        VectorArrow(470, 430, b, 90.0f, green);
-        DrawFormatString(16, 650, yellow, L"TODO 07 Dot = %.4f  /  TODO 08 Cross = %.4f", dp, cp);
-        DrawFormatString(16, 680, yellow, L"TODO 10 AngleBetween = %.2f deg", between * 180.0f / PI);
-        DrawString(16, 710, L"Compare the signs and angle as the green arrow moves.", white);
-        return;
-    }
+    // Draw FOV boundaries without using the student's arithmetic operators.
+    float lx = std::cos(angle_ - HALF_FOV);
+    float ly = std::sin(angle_ - HALF_FOV);
+    float rx = std::cos(angle_ + HALF_FOV);
+    float ry = std::sin(angle_ + HALF_FOV);
+    unsigned int boundary = GetColor(105, 119, 140);
+    DrawLine((int)origin_.x, (int)origin_.y,
+             (int)(origin_.x + lx * 174.0f), (int)(origin_.y + ly * 174.0f), boundary, 1);
+    DrawLine((int)origin_.x, (int)origin_.y,
+             (int)(origin_.x + rx * 174.0f), (int)(origin_.y + ry * 174.0f), boundary, 1);
 
-    // WORK 4: all earlier functions are expected to be implemented.
-    DrawLine(80, (int)origin_.y, WIDTH - 80, (int)origin_.y, axis);
-    DrawLine((int)origin_.x, 76, (int)origin_.x, HEIGHT - 90, axis);
-    DrawCircle((int)origin_.x, (int)origin_.y, 100, axis, FALSE);
+    bool visible = forward.IsWithinAngle(direction, HALF_FOV);
+    if (visible) DrawCircle((int)target_.x, (int)target_.y, 10, green, TRUE);
+    else DrawCircle((int)target_.x, (int)target_.y, 10, orange, TRUE);
 
-    Vec2 forward = Forward();
-    Vec2 dir = ToTarget();
-    Vec2 tip = origin_ + forward * displayLength_;
-    DrawArrow(origin_, tip, yellow, 3);
-    DrawArrow(origin_, target_, cyan, 2);
-    DrawCircle((int)origin_.x, (int)origin_.y, 12, white, TRUE);
+    DrawString(659, 542, L"WASDで目標を動かす / SPACEで自動旋回", muted);
+    DrawFormatString(659, 787, white, L"11  視野内 = %s", visible ? L"YES" : L"NO");
+    DrawFormatString(944, 787, white, L"追従 = %s", autoTurn_ ? L"ON" : L"OFF");
+    DrawFormatString(659, 825, yellow, L"向き %.0f度 / 長さ %.0f", angle_ * 180.0f / PI, displayLength_);
 
-    float dp = forward.Dot(dir);
-    float cp = forward.Cross(dir);
-    bool seen = forward.IsWithinAngle(dir, HALF_FOV);
-    DrawCircle((int)target_.x, (int)target_.y, 12, seen ? green : orange, TRUE);
-    if (dir.Length() > 0.0f)
-    {
-        Vec2 left = Vec2::FromAngle(angle_ - HALF_FOV);
-        Vec2 right = Vec2::FromAngle(angle_ + HALF_FOV);
-        DrawLine((int)origin_.x, (int)origin_.y,
-                 (int)(origin_.x + left.x * 300), (int)(origin_.y + left.y * 300), axis);
-        DrawLine((int)origin_.x, (int)origin_.y,
-                 (int)(origin_.x + right.x * 300), (int)(origin_.y + right.y * 300), axis);
-    }
-    DrawString(16, 81, L"WORK 4: FOV (cos comparison) / WASD: target / SPACE: auto-turn", white);
-    DrawFormatString(16, 110, white, L"Facing: %.1f deg  /  Arrow length: %.0f", angle_ * 180.0f / PI, displayLength_);
-    DrawFormatString(16, 139, white, L"Dot: %.4f  Cross: %.4f", dp, cp);
-    DrawFormatString(16, 168, white, L"In FOV +/-30 deg: %s  /  AutoTurn: %s", seen ? L"YES" : L"NO", autoTurn_ ? L"ON" : L"OFF");
-    DrawString(16, HEIGHT - 48, L"YELLOW: facing  /  CYAN: target direction  /  GREEN: visible", white);
+    DrawString(24, 877, L"各TODOを1つ完成したら再実行して、黄色の結果や数値の変化を確認する。画面切替は不要です。", muted);
 }
