@@ -53,7 +53,7 @@ namespace
 
 VectorLab::VectorLab()
     : origin_(736.0f, 486.0f), target_(788.0f, 396.0f),
-      angle_(-PI / 2.0f), displayLength_(90.0f), autoTurn_(false)
+      angle_(-PI / 3.0f), displayLength_(90.0f), autoTurn_(false)
 {
 }
 
@@ -81,7 +81,7 @@ void VectorLab::Update()
     if (Input::IsKeyDown(KEY_INPUT_SPACE)) autoTurn_ = !autoTurn_;
     if (Input::IsKeyDown(KEY_INPUT_R))
     {
-        angle_ = -PI / 2.0f;
+        angle_ = -PI / 3.0f;
         displayLength_ = 90.0f;
         target_ = Vec2(788.0f, 396.0f);
         autoTurn_ = false;
@@ -156,9 +156,9 @@ void VectorLab::Draw()
             DrawString(26, (int)y - 12, L"04 /", white);
         }
         Axis(171.0f, y, 37.0f);
-        VectorArrow(171.0f, y, a, 15.0f, cyan);
-        if (i < 2) VectorArrow(171.0f, y, b, 15.0f, green);
-        VectorArrow(171.0f, y, result, 15.0f, yellow);
+        VectorArrow(171.0f, y, a, 10.0f, cyan);
+        if (i < 2) VectorArrow(171.0f, y, b, 10.0f, green);
+        VectorArrow(171.0f, y, result, 10.0f, yellow);
         DrawFormatString(299, (int)y - 12, yellow, L"(%.1f,%.1f)", result.x, result.y);
     }
 
