@@ -224,8 +224,10 @@ void VectorLab::Draw()
     else DrawCircle((int)target_.x, (int)target_.y, 10, orange, TRUE);
 
     DrawString(659, 542, L"WASDで目標を動かす / SPACEで自動旋回", muted);
-    DrawFormatString(659, 787, white, L"11  視野内 = %s", visible ? L"YES" : L"NO");
-    DrawFormatString(944, 787, white, L"追従 = %s", autoTurn_ ? L"ON" : L"OFF");
+    if (visible) DrawString(659, 787, L"11  視野内 = YES", green);
+    else DrawString(659, 787, L"11  視野内 = NO", orange);
+    if (autoTurn_) DrawString(944, 787, L"追従 = ON", green);
+    else DrawString(944, 787, L"追従 = OFF", muted);
     DrawFormatString(659, 825, yellow, L"向き %.0f度 / 長さ %.0f", angle_ * 180.0f / PI, displayLength_);
 
     DrawString(24, 877, L"各TODOを1つ完成したら再実行して、黄色の結果や数値の変化を確認する。画面切替は不要です。", muted);
