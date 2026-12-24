@@ -41,6 +41,5 @@ Visual Studio 2022/2026、x64、v143、DxLib。`VectorLabHoshu.sln`を開き、`
 
 単位円、sin/cos、atan2、逆三角関数、内積、2D外積、なす角、cos値による角度判定。回転行列と加法定理によるベクトル回転は使用しません。
 
-引数の`const Vec2&`は使いますが、**メンバ関数末尾の`const`は使用しません**。
 
 > Windows＋DxLib実機環境でのビルド・表示検証は未実施です。
